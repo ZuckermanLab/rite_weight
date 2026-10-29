@@ -39,7 +39,8 @@ def states_from_labels(labels_from, labels_to, source_label, sink_label,
         if not is_source.any():
             raise ValueError("no '%s' pair carries source_label=%r"
                              % (tag, source_label))
-        if not is_sink.any():
+
+        if tag == "to" and not is_sink.any():
             raise ValueError("no '%s' pair carries sink_label=%r"
                              % (tag, sink_label))
     return states
