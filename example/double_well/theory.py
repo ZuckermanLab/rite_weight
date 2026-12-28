@@ -48,3 +48,27 @@ def theoretical_mfpt():
     numerator, _ = quad(lambda x: tau(x) * np.exp(-U(x)), -L, -X_S)
     denominator, _ = quad(lambda x: np.exp(-U(x)), -L, -X_S)
     return numerator / denominator
+
+
+def theoretical_committor(edges, lag_time, dt, n_grid=1201):
+    """Exact committor to the source, averaged over each bin in `edges`.
+
+    Source and sink visits are detected once per lag_time. dt is the
+    integration time step.
+    """
+    x = np.linspace(-2.2, 2.2, n_grid)
+    mean = x - D * dU(x) * dt
+    P = np.exp(-(x[None, :] - mean[:, None]) ** 2 / (4.0 * D * dt))
+    P /= P.sum(axis=1, keepdims=True)
+    P = np.linalg.matrix_power(P, int(round(lag_time / dt)))
+
+    source, sink = x <= -X_S, x >= X_S
+    inter = ~(source | sink)
+    q = np.linalg.solve(np.eye(inter.sum()) - P[np.ix_(inter, inter)],
+                        P[np.ix_(inter, source)].sum(axis=1))
+
+    w = np.exp(-U(x[inter]))
+    bins = np.digitize(x[inter], edges) - 1
+    n_bins = len(edges) - 1
+    return (np.bincount(bins, w * q, minlength=n_bins)
+            / np.bincount(bins, w, minlength=n_bins))
