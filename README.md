@@ -37,9 +37,9 @@ pip install .
 For a self-contained walkthrough with a known right answer, see
 `example/double_well/double_well_tutorial.ipynb`. The underlying data (100
 short trajectories in a synthetic 1D double-well potential) is already generated and committed under
-`example/double_well/data/`. It runs both an
-equilibrium reweighting and a source -> sink rate calculation and checks each result against an
-exact theoretical answer. `example/double_well/generate_data.py` is only
+`example/double_well/data/`. It runs an
+equilibrium reweighting, a source -> sink rate calculation and a committor calculation, and checks
+each result against an exact theoretical answer. `example/double_well/generate_data.py` is only
 needed if you want to see how the data was made or regenerate it with
 different parameters; the physical parameters and theory formulas live in
 `example/double_well/theory.py`.
@@ -50,6 +50,8 @@ different parameters; the physical parameters and theory formulas live in
 Version 0.1: initial release, added a smoothing feature that allows for a more consistent analysis of sparse trajectory data.
 
 Version 0.2: added nonequilibrium steady state calculations and features for kinetic estimation, such as residence time and mean first-passage time (MFPT), plotting features, bootstrap error estimation features, numerous QoL additions.
+
+Since version 0.2: added committor calculation.
 
 --- 
 # Work in Progress:
@@ -70,3 +72,51 @@ Stay tuned for updates.
 `lag_time` is the interval spanned by one transition pair. It is only used to
 convert flux into a rate or MFPT, never to slice or order any input.
 
+---
+# Committor
+
+The committor is calculated from the weights of an equilibrium run and a rate run:
+
+```
+q_source(i) = [w_rate(i) / w_rate(source)] / [w_eq(i) / w_eq(source)]
+q_sink(i)   = 1 - q_source(i)
+```
+
+`w(i)` is the summed weight of all segments starting in cluster `i`. `q_source` is the probability of reaching
+the source before the sink, `q_sink` the probability of reaching the sink before the source.
+
+```python
+import numpy as np
+from rite_weight import rite_weight
+from rite_weight.committor_utils import committor_from_weights
+
+model = rite_weight.rite_weight_model(config)
+
+# equilibrium run
+model.rite_weight_iter(clusters=10, total_iterations=1000, weightout_fq=1, output_file='eq')
+weights_eq = np.load('eq_avg_last.npy')
+
+# rate run, started from the equilibrium weights
+model.rite_weight_rate_iter(weights_eq, clusters=10, total_iterations=1000, weightout_fq=1,
+                            output_file='rate')
+weights_rate = np.load('rate_avg_last.npy')
+
+# assign segments to clusters, here bins along the first feature
+trans_from = np.load(config['trans_from_Rfeat_path'])
+labels_from = np.load(config['trans_from_state_path'])
+cluster_ids = np.digitize(trans_from[:, 0], np.linspace(-0.5, 0.5, 11)) - 1
+
+committor = committor_from_weights(weights_eq, weights_rate, labels_from,
+                                   source_label=0, sink_label=1, cluster_ids=cluster_ids)
+committor['q_sink']
+```
+
+`cluster_ids` holds one integer per segment and can come from any clustering. `committor_per_segment` takes the
+same weights and labels and returns `q_source` for every segment.
+
+Requirements:
+
+- `config` contains the source and sink definition (see the tutorial).
+- The rate run starts from the equilibrium weights, with `smooth_macrostates=False` (default).
+- Both runs are converged.
+- The dynamics satisfy detailed balance. Source, sink and clusters are defined by positions, not velocities.
