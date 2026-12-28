@@ -7,7 +7,8 @@ Theory Collaborators: Robert J. Webber, Gideon Simpson, David Aristoff, and Dani
 - Preprint on smoothing: "Regularized RiteWeight for Sparse Trajectory Data: A Smoothed Stationary Reweighting Framework" by Otten et al., https://chemrxiv.org/doi/full/10.26434/chemrxiv.15001337/v1
 - "bRiteWeight: Randomized iterative reweighting for biased trajectory data" by Aristoff and Zuckerman, https://chemrxiv.org/doi/full/10.26434/chemrxiv.15001675/v1
 - Blog post on limitations: "Counting is not enough: A weakness of MSMs inherited by RiteWeight" by Zuckerman, https://statisticalbiophysicsblog.org/?p=566
-
+- Theory of the committor and MFPT calculation: "Markov state models revisited: Principles and algorithms for unbiased observables" by Aristoff, Webber, and Zuckerman, https://arxiv.org/abs/2607.19452
+  
 # Background
 **rite_weight** (RW) is a lightweight Python package for computing steady-state weights from short molecular dynamics (MD) trajectory segments.  RW is not recommended for reweighting one or a small number of MD trajectories: see blog post noted above.
 
@@ -51,7 +52,7 @@ Version 0.1: initial release, added a smoothing feature that allows for a more c
 
 Version 0.2: added nonequilibrium steady state calculations and features for kinetic estimation, such as residence time and mean first-passage time (MFPT), plotting features, bootstrap error estimation features, numerous QoL additions.
 
-Version 0.2.1: added committor calculation.
+Version 0.2.1: added committor calculation. MFPT no longer includes the recycling step (MFPT = lag_time / flux - lag_time), and rate = 1 / MFPT (see references).
 
 --- 
 # Work in Progress:
