@@ -5,15 +5,20 @@ import h5py
 
 
 def flux_to_mfpt(target_flux, lag_time=1.0):
-    """MFPT source -> sink, in the same time units as `lag_time`."""
+    """MFPT source -> sink, in the same time units as `lag_time`.
+
+    MFPT = lag_time / flux - lag_time; the recycling step is not counted.
+    """
     flux = np.asarray(target_flux, dtype=float)
     with np.errstate(divide='ignore', invalid='ignore'):
-        return float(lag_time) / flux
+        return float(lag_time) / flux - float(lag_time)
 
 
 def flux_to_rate(target_flux, lag_time=1.0):
-    """Rate constant into the sink, in inverse units of `lag_time`."""
-    return np.asarray(target_flux, dtype=float) / float(lag_time)
+    """Rate constant source -> sink (1 / MFPT), in inverse units of `lag_time`."""
+    flux = np.asarray(target_flux, dtype=float)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        return flux / (float(lag_time) * (1 - flux))
 
 
 def average_last(values, n_last=10):

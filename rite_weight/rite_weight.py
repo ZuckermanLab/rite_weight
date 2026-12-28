@@ -380,8 +380,8 @@ class rite_weight_model:
         clustered, source and sink enter as two coarse states, and a
         recycling boundary condition (sink -> source) makes the stationary
         distribution a non-equilibrium steady state. Flux into the sink is
-        recorded every weightout_fq iterations: rate = flux / lag_time,
-        MFPT = lag_time / flux.
+        recorded every weightout_fq iterations: MFPT = lag_time / flux -
+        lag_time (the recycling step is not counted), rate = 1 / MFPT.
         Needs a state definition in the config (see _init_state_definition).
         Returns a summary dict of flux, rate and MFPT averaged over the last
         save_last saved iterations.
@@ -479,12 +479,12 @@ class rite_weight_model:
                     last_save_idx = reweight_iteration // weightout_fq
                     weights_history[last_save_idx, :] = weights_in.astype(np.float32)
                     flux_history[last_save_idx, 0] = flux
-                    mfpt_history[last_save_idx, 0] = (lag_time / flux
+                    mfpt_history[last_save_idx, 0] = (lag_time / flux - lag_time
                                                       if flux > 0 else np.nan)
                     if last_save_idx % 10 == 0:
                         h5file.flush()
                     if verbose:
-                        mfpt_now = lag_time / flux if flux > 0 else float('nan')
+                        mfpt_now = lag_time / flux - lag_time if flux > 0 else float('nan')
                         self._report_progress(
                             reweight_iteration, total_iterations, start_time,
                             extra="flux=%.4g  mfpt=%.4g" % (flux, mfpt_now))
@@ -492,7 +492,7 @@ class rite_weight_model:
                 if verbose and total_iterations > 0:
                     # Final line always shows true completion, even if
                     # the last save fell short of the true last iteration.
-                    mfpt_now = lag_time / flux if flux > 0 else float('nan')
+                    mfpt_now = lag_time / flux - lag_time if flux > 0 else float('nan')
                     self._report_progress(
                         total_iterations - 1, total_iterations, start_time,
                         extra="flux=%.4g  mfpt=%.4g" % (flux, mfpt_now))
@@ -519,8 +519,8 @@ class rite_weight_model:
                 if tail.size:
                     flux_avg = float(tail.mean())
                     summary['flux_avg_last'] = flux_avg
-                    summary['rate_avg_last'] = flux_avg / lag_time
-                    summary['mfpt_avg_last'] = (lag_time / flux_avg
+                    summary['rate_avg_last'] = flux_avg / (lag_time * (1 - flux_avg))
+                    summary['mfpt_avg_last'] = (lag_time / flux_avg - lag_time
                                                 if flux_avg > 0 else np.nan)
 
             h5file.attrs["flux_avg_last"] = summary['flux_avg_last']
