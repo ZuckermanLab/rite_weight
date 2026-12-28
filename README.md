@@ -51,7 +51,7 @@ Version 0.1: initial release, added a smoothing feature that allows for a more c
 
 Version 0.2: added nonequilibrium steady state calculations and features for kinetic estimation, such as residence time and mean first-passage time (MFPT), plotting features, bootstrap error estimation features, numerous QoL additions.
 
-Since version 0.2: added committor calculation.
+Version 0.2.1: added committor calculation.
 
 --- 
 # Work in Progress:
